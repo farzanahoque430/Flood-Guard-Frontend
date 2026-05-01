@@ -58,20 +58,24 @@ const getCurrentForecastValue = (weatherData, key) => {
   return value;
 };
 
+const emptyDeadbodyFormData = {
+  image_url: "",
+  found_location: "",
+  description: "",
+  identified: "No",
+  found_time: "",
+  submitted_hospital_id: "",
+};
+
 const VictimHome = () => {
   const [prediction, setPrediction] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showDeadbodyModal, setShowDeadbodyModal] = useState(false);
-  const [deadbodyFormData, setDeadbodyFormData] = useState({
-    image_url: "", // Image URL for the dead body report (if applicable)
-    found_location: "", // Location of the found body
-    description: "",
-    identified: "No", // Identified can be either 'Yes' or 'No'
-    found_time: "", // Found time (you can use a date picker)
-    submitted_hospital_id: "", // Hospital ID if needed
-  });
+  const [deadbodyFormData, setDeadbodyFormData] = useState(
+    emptyDeadbodyFormData
+  );
 
   const [formData, setFormData] = useState({
     NID: "",
@@ -275,23 +279,28 @@ const VictimHome = () => {
   const handleSubmitDeadbodyReport = async (event) => {
     event.preventDefault();
 
+    const payload = {
+      ...deadbodyFormData,
+      image_url: deadbodyFormData.image_url.trim(),
+      found_location: deadbodyFormData.found_location.trim(),
+      description: deadbodyFormData.description.trim(),
+    };
+
+    if (!payload.image_url) {
+      toast.error("Please enter an image URL.");
+      return;
+    }
+
     try {
       const response = await fetch("http://localhost:3000/api/dead-bodies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(deadbodyFormData),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
         toast.success("Deadbody report submitted successfully.");
-        setDeadbodyFormData({
-          image_url: "",
-          found_location: "",
-          description: "",
-          identified: "No",
-          found_time: "",
-          submitted_hospital_id: "",
-        }); // Reset form
+        setDeadbodyFormData(emptyDeadbodyFormData); // Reset form
         setShowDeadbodyModal(false); // Close modal
       } else {
         toast.error("Failed to submit deadbody report.");
@@ -355,10 +364,10 @@ const VictimHome = () => {
                     Image URL
                   </label>
                   <input
-                    type="text"
+                    type="url"
                     name="image_url"
-                    disabled
-                    value={"https://api.multiavatar.com/Binx%20Bond.png"}
+                    value={deadbodyFormData.image_url}
+                    placeholder="https://example.com/image.jpg"
                     onChange={handleDeadbodyInputChange}
                     className="w-full px-4 py-2 rounded-lg border border-primary text-secondary focus:outline-none focus:ring-2 focus:ring-primary"
                     required
@@ -466,8 +475,7 @@ const VictimHome = () => {
           }}
         >
           <div
-            className={`max-w-[90%] text-center p-6 rounded-lg backdrop-filter backdrop-blur-sm bg-opacity-20 border-2 ${
-              prediction
+            className={`max-w-[90%] text-center p-6 rounded-lg backdrop-filter backdrop-blur-sm bg-opacity-20 border-2 ${prediction
                 ? prediction.error
                   ? "bg-primary" // Error background color (optional)
                   : prediction.risk === "High Risk"
@@ -478,7 +486,7 @@ const VictimHome = () => {
                         ? "bg-green-500 bg-opacity-20 border-2 border-green-500 text-green-500"
                         : "bg-primary text-secondary" // Default background if risk is unknown
                 : "bg-primary  border-primary text-white" // Default background if no prediction
-            }`}
+              }`}
           >
             <p className="text-3xl font-semibold md:text-4xl">
               {prediction
@@ -542,20 +550,19 @@ const VictimHome = () => {
                     key === "victim_id" ||
                     key === "email"
                   }
-                  className={`w-full px-4 py-2 rounded-lg border border-primary text-secondary focus:outline-none focus:ring-2 focus:ring-primary ${
-                    key === "latitude" ||
-                    key === "longitude" ||
-                    key === "name" ||
-                    key === "address_area" ||
-                    key === "address_upazila" ||
-                    key === "address_district" ||
-                    key === "role" ||
-                    key === "userId" ||
-                    key === "victim_id" ||
-                    key === "email"
+                  className={`w-full px-4 py-2 rounded-lg border border-primary text-secondary focus:outline-none focus:ring-2 focus:ring-primary ${key === "latitude" ||
+                      key === "longitude" ||
+                      key === "name" ||
+                      key === "address_area" ||
+                      key === "address_upazila" ||
+                      key === "address_district" ||
+                      key === "role" ||
+                      key === "userId" ||
+                      key === "victim_id" ||
+                      key === "email"
                       ? "cursor-not-allowed text-primary bg-gray-100" // Apply extra classes for disabled input
                       : ""
-                  }`}
+                    }`}
                 />
               </div>
             ))}

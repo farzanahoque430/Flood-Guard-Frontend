@@ -6,7 +6,7 @@ type Developer = {
   contribution: string;
 };
 
-const developers: Developer[] = [
+export const developers: Developer[] = [
   {
     id: 1,
     name: "Farjana Hoque Remo",
